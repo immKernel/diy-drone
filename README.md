@@ -7,6 +7,22 @@
 
 ---
 
+## ⭐ 想直接复刻热门开源无人机？从这里开始
+
+不想从零设计、只想照着现成的热门开源方案焊一台能飞的，看这一节。完整的官方链接、协议和注意事项在 [opensource/README.md](opensource/README.md)。
+
+| 推荐 | 开源方案 | 官方工程页 | 固件源码 | 本仓库的复刻指南 |
+|---|---|---|---|---|
+| 🥇 第一台首选 | **琛光 E1 Mini**（ESP32，手机网页就能飞，约 45 元料） | [立创开源](https://oshwhub.com/songge8/project_qqqyfdkm)（926 收藏） | [songge8/CF-Drone](https://github.com/songge8/CF-Drone) | [docs/11 复刻指南与下单清单](docs/11_琛光E1Mini复刻指南与下单清单.md) → [docs/12 动手日程](docs/12_周日动手日程表.md) → [docs/14 焊接排错](docs/14_焊接与上电排错手册.md) |
+| 🥈 复刻人数最多 | **微辣火龙果 ESP32 迷你无人机** | [立创开源](https://oshwhub.com/malagis/esp32-mini-plane)（1100 收藏） | [okalachev/flix](https://github.com/okalachev/flix) | [docs/10 对比](docs/10_口碑好的开源小四轴对比.md) |
+| 🥉 资料最细 | **耀坤无人机 ESP32-S3 版**（一块板刷 4 套固件，可光流悬停） | [立创开源](https://oshwhub.com/lindahe/project_sulkgarf) | [YaoKunS/ESP32-Quadcopter](https://github.com/YaoKunS/ESP32-Quadcopter) | [docs/09 复刻指南](docs/09_耀坤ESP32四轴复刻指南.md) |
+
+还没决定买哪台：先看 [docs/08 第一台入门方案](docs/08_第一台入门方案.md) 和 [docs/10 五个开源小四轴对比](docs/10_口碑好的开源小四轴对比.md)。
+
+> 这三个项目的原理图和 PCB 写了"未经作者授权禁止转载"，所以本仓库只放链接，去官方工程页下载。下面"自己设计飞控"那部分（`firmware/`、`hardware/`）才是本仓库原创的 300 元方案。
+
+---
+
 ## 一、先看这几个（按推荐顺序）
 
 | # | 入口 | 在线打开 | 是什么 |
@@ -103,6 +119,7 @@ diy-drone/
 ├── mspm0/course/     MSPM0 电赛小车课
 ├── vision/course/    飞行器视觉课
 ├── solder/           焊接与上电排错网页
+├── opensource/       热门开源无人机的官方链接汇总（E1 Mini / 火龙果 / 耀坤）
 ├── docs/             全部说明文档 + wiring/ 接线图
 ├── firmware/         飞控 / 遥控器 / Xbox 中转固件
 ├── hardware/         KiCad 工程 + 嘉立创生产文件 + 生成脚本
