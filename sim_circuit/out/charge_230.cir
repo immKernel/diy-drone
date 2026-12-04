@@ -1,0 +1,26 @@
+* charger.cir —— 遥控器的 MCP73831 给 1S 500mAh 锂电池充电（遥控器板 U5/R11=2k/C13/C14）
+*
+* MCP73831 行为模型（按数据手册的工作方式）：
+*   恒流：I = 1000V / Rprog = 1000/2k = 500mA
+*   恒压：电池端电压到 4.2V 后，电流慢慢减小
+*   充满：电流降到设定值的 7.5%（37.5mA）停止
+*   热调节：芯片太烫时自动减小电流（手册只给曲线，这里按约 110°C 开始限流估算；150°C 热关断）（SOT-23-5 封装 θJA≈230°C/W，环境 25°C）
+* 电池：开路电压随电量变化（典型钴酸锂曲线），内阻 0.15Ω
+.param ireg=0.5 rint=0.15 vbus=5.0 theta=230
+Csoc soc 0 1
+Rleak soc 0 1e9
+.ic v(soc)=0.03
+Bocv ocv 0 V = pwl(v(soc), 0,3.0, 0.03,3.3, 0.1,3.6, 0.2,3.68, 0.4,3.77, 0.6,3.87, 0.8,4.0, 0.95,4.13, 1.0,4.2, 1.1,4.25)
+Bcv icv 0 V = max(0, (4.2 - v(ocv))/rint)
+Bth ith 0 V = (110-25)/theta / max(0.3, vbus - v(ocv) - 0.07)
+Bich ich 0 V = (v(soc) > 0.9 && v(icv) < 0.0375) ? 0 : min(ireg, min(v(icv), v(ith)))
+Bsoc 0 soc I = v(ich)/1800
+Bvbat vbat 0 V = v(ocv) + v(ich)*rint
+Btj tj 0 V = 25 + theta*(vbus - v(vbat))*v(ich)
+.tran 5 6000 0 5
+.control
+run
+wrdata /mnt/attach/project-files/drone/sim_circuit/out/charge_230.txt v(vbat) v(ich) v(tj) v(soc)
+quit
+.endc
+.end

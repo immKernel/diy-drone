@@ -1,0 +1,8 @@
+* models.lib —— 器件模型（参数按数据手册典型值估算，够看趋势，不是厂家官方模型）
+*
+* AO3400A：30V N 沟道 MOS 管，Vgs(th)≈1.05V，Rds(on)≈26mΩ@Vgs=2.5V，Ciss≈630pF
+.model AO3400A VDMOS(Vto=1.05 Kp=25 Rd=6m Rs=6m Rg=1.5 Cgs=520p Cgdmax=250p Cgdmin=35p Cjo=90p Is=2e-12 Rb=10m BV=30 IBV=10u)
+* B5819W：40V 1A 肖特基二极管（续流、防反接）
+.model B5819W D(Is=31.7u Rs=0.051 N=1.373 Cjo=110p M=0.35 Eg=0.69 Xti=2 BV=40 Ibv=1m)
+* SS34：40V 3A 肖特基二极管（SMA 封装，rev1.1 电机续流用），Vf≈0.5V@3A
+.model SS34 D(Is=2.5e-5 Rs=0.03 N=1.1 Cjo=250p M=0.5 Eg=0.69 Xti=2 BV=40 Ibv=1m)

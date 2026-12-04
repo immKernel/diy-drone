@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三档自制无人机方案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 实验室手册，直白、鼓励、动手
+   IDEA: 一块飞控 PCB —— 阻焊绿底、铜色走线、白色丝印
+   PICTURE: 顶部就是能拖滑块调 PID 的小飞机仿真
+   COLOUR/TYPE: 阻焊绿 #0e3b2c + 铜 #d08a3c + 丝印白；Noto Sans SC
+   LAYOUT: 首屏标题+仿真；下面按 300/600/900、仿真、路线、安全分段 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f2,#0b1612);--ink:light-dark(#14201a,#e6efe9);--mute:light-dark(#53625a,#9fb3a8);
+--pcb:#0e3b2c;--pcb2:#145040;--cu:#d08a3c;--silk:#f3f1e8;--line:light-dark(#d5ddd7,#24372e);--card:light-dark(#ffffff,#11231b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(30px,5vw,48px);font-weight:800}
+h2{font-size:clamp(24px,3.2vw,34px);font-weight:800}
+h3{font-size:19px;font-weight:600;margin-top:1.4em}
+p{max-width:70ch}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:var(--pcb);color:var(--silk);background-image:radial-gradient(circle at 85% 10%,#1d6a52 0,transparent 45%)}
+.hero p{color:#cfe0d6}
+.lead{font-size:17px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.nav a{border:1px solid #3d7a64;border-radius:999px;padding:8px 14px;text-decoration:none;color:var(--silk);font-size:14px}
+.nav a.go{background:var(--cu);border-color:var(--cu);color:#1b1208;font-weight:600}
+.nav a:hover,.nav a:focus-visible{background:var(--cu);border-color:var(--cu);color:#1b1208;outline:none}
+.sim{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;margin-top:26px;background:var(--pcb2);border-radius:14px;padding:18px;border:1px solid #2c6b55}
+.fig{position:relative;min-height:300px;border-radius:10px;background:#0a2a20}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl label{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;align-items:center;gap:8px;font-size:14px;margin:6px 0;color:#e6efe9}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cu);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #3d7a64;background:#0a2a20;color:var(--silk);cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--cu);outline:2px solid var(--cu);outline-offset:1px}
+button.on{background:var(--cu);color:#1b1208;border-color:var(--cu)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.stat{background:#0a2a20;border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:22px;color:var(--cu);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:#a9c4b7}
+.hint{font-size:13px;color:#a9c4b7;margin:6px 0 0}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tier{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.tier .p{font-size:36px;font-weight:800;color:var(--cu);line-height:1}
+.tier ul{padding-left:1.2em;margin:.6em 0 0}
+.tier.main{border:2px solid var(--cu)}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card)}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;background:light-dark(#e8eee9,#162b22)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure img{display:block;width:100%;height:auto;background:#fff}
+figcaption{padding:10px 14px;font-size:14px;color:var(--mute)}
+figcaption b{color:var(--ink)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--pcb);color:var(--silk);display:grid;place-items:center;font-weight:600;font-size:14px}
+.warn{background:light-dark(#fff4e8,#2a1d10);border-left:4px solid var(--cu);padding:12px 16px;border-radius:0 8px 8px 0}
+code{font-size:.92em;background:light-dark(#e8eee9,#162b22);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.files td:first-child{white-space:nowrap}
+.alt{background:light-dark(#e9efe9,#0f1f18)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:900px){.sim,.tiers,.gal,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+<h1>自制无人机：300 / 600 / 900 元三档方案</h1>
+<p class="lead">主线是 300 元方案：用 ESP32 <b>自己写飞控</b>，飞一架巴掌大的室内四轴，遥控器也自己做（或用 Xbox 手柄）。原理图、PCB、固件、仿真都已做好；600、900 元方案用现成飞控，往 FPV 和 GPS 自主飞行走。</p>
+<nav class="nav" aria-label="目录">
+<a class="go" href="https://claude.ai/artifact/2dr2kF6ZcF7tDGkUgVUfvA">打开 3D 飞行模拟器 →</a><a href="#t300">300 元方案</a><a href="#hw">电路板</a><a href="#simres">仿真结果</a><a href="#spice">电路仿真</a><a href="#t600">600 / 900 元</a><a href="#path">学习路线</a><a href="#safe">安全与法规</a><a href="#files">文件清单</a>
+</nav>
+
+<div class="sim" id="sandbox">
+<div>
+<div class="fig" style="min-height:340px"><canvas id="cv" aria-label="四轴横滚仿真动画和曲线"></canvas></div>
+<p class="hint">上半部分：飞机侧视（桨的颜色深浅=推力大小）。下半部分：铜色是实际角度，白色虚线是摇杆目标。</p>
+</div>
+<div class="ctl">
+<h3 style="margin-top:0;color:var(--silk)">自己调 PID 试试</h3>
+<label>角速度 Kp<input type="range" id="kp" min="0.002" max="0.3" step="0.001" value="0.020"><output id="kpO"></output></label>
+<label>角速度 Ki<input type="range" id="ki" min="0" max="1" step="0.01" value="0.15"><output id="kiO"></output></label>
+<label>角速度 Kd<input type="range" id="kd" min="0" max="0.003" step="0.0001" value="0.0006"><output id="kdO"></output></label>
+<label>角度 Kp<input type="range" id="ak" min="1" max="15" step="0.5" value="6"><output id="akO"></output></label>
+<label>控制频率<input type="range" id="hz" min="0" max="3" step="1" value="3"><output id="hzO"></output></label>
+<div class="btns">
+<button id="bStep">打杆 20°</button><button id="bGust">来一阵风</button><button id="bCg">电池装偏</button><button id="bReset">恢复默认</button>
+</div>
+<div class="stats">
+<div class="stat"><b id="sOv">-</b><span>过冲</span></div>
+<div class="stat"><b id="sRise">-</b><span>到达 90%</span></div>
+<div class="stat"><b id="sErr">-</b><span>稳态误差</span></div>
+</div>
+<p class="hint">和 <code>sim/quadsim.py</code> 同一套模型的简化版（只算横滚轴）：45 克机身、空心杯电机 30ms 惯性、3ms 延迟、陀螺仪噪声。默认参数就是固件里的值。</p>
+</div>
+</div>
+</div>
+</header>
+
+<section class="band" id="tiers">
+<div class="wrap">
+<h2>三档怎么选</h2>
+<div class="tiers">
+<div class="tier main"><div class="p">300 元</div><h3>ESP32 自制飞控</h3>
+<ul><li>8520 空心杯 + 自己焊 MOS 驱动</li><li>飞控程序自己写（已给完整代码）</li><li>自制 ESP-NOW 遥控器 / Xbox 手柄</li><li>室内飞，学传感器、滤波、PID、PCB</li></ul></div>
+<div class="tier"><div class="p">600 元</div><h3>1S 无刷 + Betaflight</h3>
+<ul><li>一体化飞控（内置 ELRS 接收机）</li><li>0802 无刷电机、65/75mm 涵道机架</li><li>ELRS 遥控器，公里级距离</li><li>可加摄像头升级 FPV</li></ul></div>
+<div class="tier"><div class="p">900 元</div><h3>3 寸 4S + GPS</h3>
+<ul><li>F405 飞控 + 4 合 1 电调</li><li>M10 GPS：定点、返航、地图航线</li><li>INAV（新手）或 ArduPilot（可编程）</li><li>户外开阔地，注意空域法规</li></ul></div>
+</div>
+<p style="margin-top:16px">建议顺序 300 → 600 → 900。600 和 900 可以共用一个 ELRS 遥控器，900 元那档实际只要 700 元左右。</p>
+</div>
+</section>
+
+<section class="band alt" id="t300">
+<div class="wrap">
+<h2>300 元方案：配件清单（开发板路线）</h2>
+<p>价格是淘宝、拼多多常见价位的估计，会有 ±20% 浮动。PCB 路线见下一节。</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>配件</th><th>数量</th><th class="n">参考价</th><th>注意</th></tr></thead>
+<tbody>
+<tr><td>ESP32-S3-DevKitC-1 开发板</td><td>1</td><td class="n">25~35 元</td><td>选带两个 USB-C 的</td></tr>
+<tr><td>GY-521 MPU6050 模块</td><td>2</td><td class="n">12~16 元</td><td>多一个备用</td></tr>
+<tr><td>8520 空心杯电机 + 65mm 桨</td><td>2 套</td><td class="n">60~80 元</td><td>2 正 2 反，一套备用</td></tr>
+<tr><td>100mm 空心杯机架</td><td>1</td><td class="n">10~20 元</td><td>或自己 3D 打印</td></tr>
+<tr><td>1S 600mAh 25C 电池（PH2.0）</td><td>3</td><td class="n">36~54 元</td><td>高倍率，三块轮换</td></tr>
+<tr><td>1S USB 充电器</td><td>1</td><td class="n">10~15 元</td><td></td></tr>
+<tr><td>AO3400A MOS、转接板、1N5819、电阻、电容</td><td>一批</td><td class="n">约 18 元</td><td>MOS 必须是逻辑电平款</td></tr>
+<tr><td>ME6211 / HT7333 3.3V 稳压模块</td><td>2</td><td class="n">3~5 元</td><td>不要 AMS1117</td></tr>
+<tr><td>洞洞板、硅胶线、热缩管、扎带</td><td>若干</td><td class="n">约 15 元</td><td></td></tr>
+<tr><td><b>自制遥控器</b>（ESP32、摇杆 x2、OLED、按键、TP4056、电池）</td><td>1 套</td><td class="n">约 75 元</td><td>有 Xbox 手柄的话换成一块 15~20 元的 ESP32 中转</td></tr>
+<tr><td><b>合计</b></td><td></td><td class="n"><b>约 260~310 元</b></td><td>不含烙铁、万用表等工具</td></tr>
+</tbody></table>
+</div>
+
+<div class="two" style="margin-top:26px">
+<div>
+<h3>组装顺序（每一步都先测再往下）</h3>
+<ol class="steps">
+<li>装 VS Code + PlatformIO，烧录 <code>firmware/drone_fc</code>，串口能看到输出</li>
+<li>接 MPU6050，串口输入 <code>status</code>，歪一歪看角度方向对不对</li>
+<li>焊 4 路 MOS 驱动，<b>不装桨</b>用 <code>motor 1 20</code> 逐个测编号和转向</li>
+<li>接电源：电池 → 3.3V 稳压 → 开发板 3V3 引脚，电池直接给电机</li>
+<li>装机：MPU6050 放正中心、X 轴朝机头、垫海绵减振</li>
+<li>做遥控器（或 Xbox 中转），两边 <code>PAIR_ID</code> 改成一样的数字</li>
+<li>首飞：油门推到刚离地 10~20 厘米，不对劲马上上锁</li>
+<li>调参：先调角速度环 Kp，加到抖再退回 70%，再加 D 和 I</li>
+</ol>
+</div>
+<div>
+<h3>Xbox 手柄能不能用？</h3>
+<p>能。Xbox 手柄走蓝牙连到一块 ESP32（中转板），中转板再用 ESP-NOW 发给飞机。RT 扳机当油门，松手就是 0，非常顺手；A 解锁，B 紧急停机，Y 切模式。代码在 <code>firmware/xbox_bridge</code>，已编译通过。</p>
+<p>局限：蓝牙到中转板这一段只有 10 米左右，适合室内；户外请用自制遥控器或 600 元方案的 ELRS。</p>
+<h3>学飞控有什么用？</h3>
+<p>它把传感器、滤波、控制、嵌入式、无线、PCB 全串起来了。平衡车、机械臂、云台都是同一套“测量 → 估计 → PID → 执行”。电赛、RoboMaster、大创里都很常见，做出来比绩点更能说明你能做事。</p>
+</div>
+</div>
+
+<h3>接线图</h3>
+<div class="gal">
+<figure><img src="img/300_drone_wiring.jpg" alt="300 元方案飞机接线图" loading="lazy"><figcaption><b>飞机</b>：ESP32-S3 + GY-521 + 4 路 MOS 驱动，下方是单路驱动电路细节</figcaption></figure>
+<figure><img src="img/300_remote_wiring.jpg" alt="300 元方案遥控器接线图" loading="lazy"><figcaption><b>遥控器</b>：两个 PS2 摇杆模块 + OLED + 按键 + TP4056 充电</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band" id="hw">
+<div class="wrap">
+<h2>电路板：用 KiCad 画好了，可以直接打样</h2>
+<p>两块板子都是 2 层板。原理图导出网表后逐个网络核对过；PCB 用 Freerouting 自动布线，KiCad DRC 结果是 <b>0 个未连接、0 个电气错误</b>（只剩丝印重叠这类外观提示）。上传 <code>production/*_gerber.zip</code> 到嘉立创就能下单；MPU6050 是 QFN 封装，建议选 SMT 贴片。</p>
+<div class="gal">
+<figure><img src="img/drone_fc_pcb_front.jpg" alt="飞控板 PCB 正面" loading="lazy"><figcaption><b>飞控板 rev1.1，50×50mm</b>：天线伸出板边、USB-C、电池/USB 自动切换、MPU6050 居中、四角电机驱动（电机线直接焊）、电池线 1.5~2mm 粗、2×4 扩展口、背面测试点</figcaption></figure>
+<figure><img src="img/drone_fc_schematic.jpg" alt="飞控板原理图" loading="lazy"><figcaption><b>飞控板原理图</b>：电源、主控、传感器、电机驱动、杂项五个区域（PDF 在 hardware/drone_fc）</figcaption></figure>
+<figure><img src="img/remote_pcb_front.jpg" alt="遥控器 PCB 正面" loading="lazy"><figcaption><b>遥控器板 110×60mm（rev1.1）</b>：两侧插摇杆模块，中间插 OLED，USB-C 充电（MCP73831），充电线 0.6~0.8mm</figcaption></figure>
+<figure><img src="img/remote_schematic.jpg" alt="遥控器原理图" loading="lazy"><figcaption><b>遥控器原理图</b>（PDF 在 hardware/remote）</figcaption></figure>
+</div>
+<p style="margin-top:18px"><b>rev1.1 严格评审后重做了 PCB</b>：第一版的电源线实际只有 0.2mm（布线规则没生效，会烧），现在电池线 1.5~2mm、电机线 1mm；飞控板缩到 50×50mm 不再顶电机座；电机插座换成焊盘，续流管换成 3A 的 SS34；加了测试点和嘉立创元件编号。完整问题清单见 <code>docs/07_设计评审报告.md</code>，上电步骤见 <code>docs/01</code> 第 4.1 节。</p>
+<p class="warn" style="margin-top:18px">我能检查电气连接，但没法替你验证实物。第一版 PCB 有小问题很正常，建议先用开发板路线飞起来，再做 PCB 版。</p>
+</div>
+</section>
+
+<section class="band alt" id="simres">
+<div class="wrap">
+<h2>仿真结果：每张图讲一个飞控知识点</h2>
+<p>Python 物理模型 + 和固件完全相同的飞控算法。详细解释见 <code>docs/03_仿真实验说明.md</code>。</p>
+<div class="gal">
+<figure><img src="img/exp1_pid_terms.jpg" alt="实验1" loading="lazy"><figcaption><b>P / PD / PID</b>：电池装偏时只有加了 I 项才能回到目标</figcaption></figure>
+<figure><img src="img/exp2_kp_sweep.jpg" alt="实验2" loading="lazy"><figcaption><b>Kp 太小 / 合适 / 太大</b>：晃悠、稳定、高频抖动</figcaption></figure>
+<figure><img src="img/exp3_estimator.jpg" alt="实验3" loading="lazy"><figcaption><b>姿态解算</b>：陀螺仪会漂（误差 19°），加速度计很吵（9°），Mahony 融合后约 4°</figcaption></figure>
+<figure><img src="img/exp4_loop_rate.jpg" alt="实验4" loading="lazy"><figcaption><b>控制频率</b>：同一组参数，50Hz 振荡，500Hz 平滑</figcaption></figure>
+<figure><img src="img/exp5_gust.jpg" alt="实验5" loading="lazy"><figcaption><b>阵风</b>：被吹歪约 15°，约 0.6 秒摆正；下面能看到 4 个电机怎么“对抗”</figcaption></figure>
+<figure><img src="img/exp6_battery_althold.jpg" alt="实验6" loading="lazy"><figcaption><b>电池越飞越没电</b>：固定油门会掉下来；加气压计定高后油门从 60% 自动加到 80%</figcaption></figure>
+<figure><img src="img/exp7_flight.gif" alt="实验7 飞行动画" loading="lazy"><figcaption><b>完整飞行动画</b>：起飞、前飞、刹车、右转 90°、右飞、降落</figcaption></figure>
+<figure><img src="img/exp8_linearize.jpg" alt="实验8" loading="lazy"><figcaption><b>推力线性化</b>：在这架小飞机上影响不大，两边几乎重合，说明功能要先验证再决定做不做</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band" id="spice">
+<div class="wrap">
+<h2>电路仿真：板子上电后到底会发生什么</h2>
+<p>用 ngspice 把飞控板和遥控器板上最容易出事的几块电路单独拿出来算：电机驱动、3.3V 稳压、充电。元件值都和原理图一致。MOS 管、二极管用的是按手册典型值估的模型，稳压和充电芯片用的是“按手册的工作方式写的行为模型”，看趋势和量级很准，绝对数值会和实物差一些。脚本在 <code>sim_circuit/run.py</code>，解读见 <code>docs/06_电路仿真说明.md</code>。</p>
+<div class="gal">
+<figure><img src="img/spice1_motor_driver.jpg" alt="电机驱动波形" loading="lazy"><figcaption><b>续流二极管为什么必须焊</b>：有 D11（SS34）时，MOS 管关断瞬间漏极只到 4.2V；去掉它，电机线圈的能量无处可去，每次关断都冲到 30V 把 MOS 管打进雪崩击穿，一秒 19500 次，管子很快发热损坏，尖峰还会干扰 ESP32。</figcaption></figure>
+<figure><img src="img/spice2_pwm_freq.jpg" alt="PWM 频率对比" loading="lazy"><figcaption><b>PWM 为什么用 19.5kHz</b>：1kHz 时电流在 0 和 2.1A 之间来回跳，电机会“吱吱”叫、发热；19.5kHz 纹波小了约 40%，而且超出人耳范围。再往上（32kHz）还能更平滑，但 MOS 管开关损耗会增加。</figcaption></figure>
+<figure><img src="img/spice3_power_rail.jpg" alt="电源轨跌落" loading="lazy"><figcaption><b>猛推油门会不会让飞控重启</b>：满电时 3.3V 稳得住；快没电时掉到 3.0V 附近，勉强能撑；快没电又是老电池（内阻 300mΩ）时 3.3V 直接掉到 2.7V 以下，ESP32 欠压复位，电机全停，飞机掉下来。3D 模拟器里可以亲手复现。</figcaption></figure>
+<figure><img src="img/spice4_charger.jpg" alt="充电曲线" loading="lazy"><figcaption><b>遥控器充电要多久</b>：理想情况 500mA 恒流，约 63 分钟充满。但 MCP73831 是 SOT-23 小封装，5V 降到 3.5V 时芯片要发 0.75W 的热，会触发热调节，实际只有 230~460mA，充满约 91 分钟。想快一点就在芯片下面多铺铜散热。</figcaption></figure>
+</div>
+<p class="hint" style="color:var(--mute)">仿真不了的：虚焊、走线互相干扰、机架振动、电池实际老化程度。这些要靠万用表、示波器和实际试飞。</p>
+</div>
+</section>
+
+<section class="band" id="t600">
+<div class="wrap">
+<h2>600 / 900 元方案：用现成飞控</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>档位</th><th>核心配件</th><th class="n">合计</th><th>固件</th></tr></thead>
+<tbody>
+<tr><td>600 元</td><td>1S AIO 飞控（内置 ELRS）150~200、0802 无刷 x4 100~140、涵道机架 20、桨 10、1S 电池 x4 60、充电器 25、ELRS 遥控器 180~250</td><td class="n">约 550~700 元</td><td>Betaflight</td></tr>
+<tr><td>900 元</td><td>3 寸机架 60、F405 叠层 220~320、1404 电机 x4 140、ELRS 接收机 35、M10 GPS 75、4S 电池 x2 120、平衡充 100、ELRS 遥控器 200</td><td class="n">约 880~1250 元</td><td>INAV / ArduPilot</td></tr>
+</tbody></table>
+</div>
+<div class="gal" style="margin-top:20px">
+<figure><img src="img/600_wiring.jpg" alt="600 元接线图" loading="lazy"><figcaption><b>600 元</b>：只焊 4 个电机和电池线，其余在 Betaflight 配置器里点</figcaption></figure>
+<figure><img src="img/900_wiring.jpg" alt="900 元接线图" loading="lazy"><figcaption><b>900 元</b>：飞控/电调叠层，接收机和 GPS 各占一个串口</figcaption></figure>
+</div>
+<p>配置步骤（Betaflight / INAV 每一页点什么）写在 <code>docs/02_600元与900元方案.md</code>。</p>
+</div>
+</section>
+
+<section class="band alt" id="path">
+<div class="wrap">
+<h2>8 周学习路线</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>周</th><th>目标</th><th>做什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>环境</td><td>装 VS Code + PlatformIO 点个灯；跑一遍 Python 仿真</td></tr>
+<tr><td>2</td><td>传感器</td><td>接 MPU6050，用串口绘图器看曲线</td></tr>
+<tr><td>3</td><td>姿态解算</td><td>读懂 Mahony，对照仿真实验 3</td></tr>
+<tr><td>4</td><td>电机</td><td>焊 MOS 驱动，理解 PWM</td></tr>
+<tr><td>5</td><td>无线</td><td>做遥控器，ESP-NOW 收发</td></tr>
+<tr><td>6</td><td>组装</td><td>装机，拴绳测试自稳</td></tr>
+<tr><td>7</td><td>首飞调参</td><td>按调参指南调 PID</td></tr>
+<tr><td>8</td><td>PCB</td><td>KiCad 打开工程，改一处、重新布线、打样</td></tr>
+</tbody></table>
+</div>
+<h3>以后可以升级</h3>
+<p>手机网页调参 · 黑匣子记录 · 气压计 / 激光测距定高 · 光流定点 · WiFi 图传 · 无刷化 → 600 元方案的 FPV → 900 元方案的 GPS 航线 → ArduPilot SITL 仿真 + Python 脚本控制 → 树莓派做视觉（识别二维码降落、跟踪目标）。</p>
+</div>
+</section>
+
+<section class="band" id="safe">
+<div class="wrap">
+<h2>安全与法规</h2>
+<div class="two">
+<div>
+<h3>动手安全</h3>
+<ul>
+<li>调电机一律<b>拆桨</b>；首飞戴眼镜，人离飞机 2 米以上</li>
+<li>顺序永远是：开遥控 → 油门最低 → 插飞机电池；结束反过来</li>
+<li>锂电充电时人不离开，放在不可燃的地方；鼓包的电池不再用</li>
+<li>1S 锂电不要飞到 3.3V 以下；4S 必须用平衡充</li>
+<li>每次通电前用万用表量电池正负极之间有没有短路</li>
+</ul>
+</div>
+<div>
+<h3>法规（《无人驾驶航空器飞行管理暂行条例》，2024 年 1 月 1 日施行）</h3>
+<ul>
+<li>空机 &lt;250 克、真高 ≤50 米、速度 ≤40km/h 才算<b>微型</b>；3 寸穿越机速度快，按轻型算</li>
+<li>所有者应当实名登记（UOM 平台），以平台最新要求为准</li>
+<li>微型、轻型不需要操控员执照</li>
+<li>真高 120 米以上、机场周边、军事区等是管制空域；其他适飞空域飞微型/轻型无需申请，微型须视距内飞</li>
+<li>飞户外前先查当地禁飞区和临时管控</li>
+</ul>
+<p class="hint" style="color:var(--mute)">来源：<a href="https://www.gov.cn/zhengce/content/202306/content_6888799.htm">中国政府网 条例原文</a>。不是法律意见。</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="files">
+<div class="wrap">
+<h2>文件清单（项目文件 drone/ 下）</h2>
+<div class="scroll">
+<table class="files stack">
+<thead><tr><th>位置</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>docs/01_300元方案…md</code></td><td>主线详细教程：清单、原理、组装、首飞、调参、常见问题</td></tr>
+<tr><td><code>docs/02_600元与900元方案.md</code></td><td>清单、接线、Betaflight / INAV 配置步骤</td></tr>
+<tr><td><code>docs/03_仿真实验说明.md</code></td><td>8 个实验的解读，以及你可以自己做的实验</td></tr>
+<tr><td><code>docs/04_学习路线与升级路线.md</code></td><td>8 周计划、资源、升级方向、ArduPilot SITL 入门</td></tr>
+<tr><td><code>docs/05_安全与法规.md</code></td><td>焊接、锂电、试飞安全，条例要点</td></tr>
+<tr><td><code>firmware/</code></td><td>飞控、遥控器、Xbox 中转三份固件（均已编译通过）</td></tr>
+<tr><td><code>hardware/</code></td><td>KiCad 工程、原理图 PDF、PCB 预览、嘉立创打样文件、生成脚本</td></tr>
+<tr><td><code>sim/</code>、<code>figs/</code></td><td>Python 仿真和结果图</td></tr>
+<tr><td><code>sim3d/</code></td><td>3D 飞行模拟器：真实固件编译成 WebAssembly + 物理模型 + 网页（build.sh 一键重编）</td></tr>
+<tr><td><code>sim_circuit/</code></td><td>ngspice 电路仿真：电机驱动、电源轨、充电（run.py 出图）</td></tr>
+<tr><td><code>docs/06_电路仿真说明.md</code></td><td>四张电路波形图的新手解读</td></tr>
+</tbody></table>
+</div>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={kp:0.020,ki:0.15,kd:0.0006,ak:6,hz:3};
+const HZ=[50,100,250,500];
+let mode='step',cg=false,res=null,t0=0,raf=0;
+const fmt=(v,d)=>Number(v).toFixed(d);
+function labels(){
+  $('kpO').textContent=fmt($('kp').value,3);$('kiO').textContent=fmt($('ki').value,2);
+  $('kdO').textContent=fmt($('kd').value,4);$('akO').textContent=fmt($('ak').value,1);
+  $('hzO').textContent=HZ[+$('hz').value]+' Hz';
+}
+// 简化横滚轴模型（与 quadsim.py 参数一致）
+function simulate(){
+  const kp=+$('kp').value,ki=+$('ki').value,kd=+$('kd').value,ak=+$('ak').value,chz=HZ[+$('hz').value];
+  const dt=1/2000,ratio=Math.round(2000/chz),cdt=ratio*dt,N=6000;
+  const K=1245,tau=0.03,delayN=6,maxRate=5.236;
+  let th=0,w=0,u=0,uc=0,integ=0,prev=null,dF=0,gF=0,seed=7;
+  const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.2832*rnd());
+  const buf=new Array(delayN).fill(0);
+  const T=[],A=[],S=[],U=[];
+  for(let k=0;k<N;k++){
+    const t=k*dt;
+    const sp=mode==='step'?(t>0.3&&t<1.8?0.349:0):0;
+    if(k%ratio===0){
+      const g=w+0.02*gauss();
+      const a=cdt/(cdt+1/(2*Math.PI*80));gF+=a*(g-gF);
+      const rsp=Math.max(-maxRate,Math.min(maxRate,ak*(sp-th)));
+      const e=rsp-gF;
+      integ=Math.max(-0.1,Math.min(0.1,integ+ki*e*cdt));
+      const d=prev===null?0:-(gF-prev)/cdt;prev=gF;
+      const ad=cdt/(cdt+1/(2*Math.PI*30));dF+=ad*(d-dF);
+      uc=Math.max(-0.3,Math.min(0.3,kp*e+integ+kd*dF));
+    }
+    buf.push(uc);const ud=buf.shift();
+    u+=(ud-u)*dt/tau;
+    let dist=cg?12:0;
+    if(mode==='gust'&&t>0.5&&t<0.55)dist+=160;
+    w+=(K*u+dist)*dt;th+=w*dt;
+    if(k%20===0){T.push(t);A.push(th*57.3);S.push(sp*57.3);U.push(u)}
+  }
+  return {T,A,S,U};
+}
+function stats(r){
+  let ov='-',rise='-',err='-';
+  if(mode==='step'){
+    const i0=r.T.findIndex(t=>t>0.3),i1=r.T.findIndex(t=>t>=1.8);
+    let mx=-1e9,ir=-1;
+    for(let i=i0;i<i1;i++){if(r.A[i]>mx)mx=r.A[i];if(ir<0&&r.A[i]>=18)ir=i}
+    ov=Math.max(0,(mx-20)/20*100).toFixed(0)+'%';
+    rise=ir>0?Math.round((r.T[ir]-0.3)*1000)+' ms':'没到';
+    let s=0,n=0;for(let i=0;i<i1;i++)if(r.T[i]>1.4){s+=Math.abs(r.A[i]-20);n++}
+    err=(s/n).toFixed(1)+'°';
+    if(!isFinite(mx)||Math.abs(mx)>170){ov='翻了';rise='-';err='-'}
+  }else{
+    let mx=0;for(let i=0;i<r.A.length;i++)mx=Math.max(mx,Math.abs(r.A[i]));
+    ov=mx>170?'翻了':mx.toFixed(1)+'°';
+    let s=0,n=0;for(let i=0;i<r.A.length;i++)if(r.T[i]>2.4){s+=Math.abs(r.A[i]);n++}
+    rise='-';err=(s/n).toFixed(1)+'°';
+  }
+  $('sOv').textContent=ov;$('sRise').textContent=rise;$('sErr').textContent=err;
+  $('sOv').nextElementSibling.textContent=mode==='step'?'过冲':'最大歪斜';
+}
+const cv=$('cv'),ctx=cv.getContext('2d');
+function draw(frac){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;
+  if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(!res)return;
+  const n=res.T.length,idx=Math.min(n-1,Math.floor(frac*(n-1)));
+  // 上：飞机
+  const top=H*0.42,cx=W/2,cy=top*0.55,L=Math.min(W*0.3,150);
+  const ang=Math.max(-180,Math.min(180,res.A[idx]))*Math.PI/180;
+  ctx.strokeStyle='#2c6b55';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(cx-L*1.3,cy);ctx.lineTo(cx+L*1.3,cy);ctx.stroke();ctx.setLineDash([]);
+  const spA=res.S[idx]*Math.PI/180;
+  ctx.strokeStyle='rgba(243,241,232,.55)';ctx.lineWidth=2;ctx.setLineDash([6,5]);
+  ctx.beginPath();ctx.moveTo(cx-L*Math.cos(spA),cy-L*Math.sin(spA));ctx.lineTo(cx+L*Math.cos(spA),cy+L*Math.sin(spA));ctx.stroke();ctx.setLineDash([]);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
+  ctx.fillStyle='#d08a3c';ctx.fillRect(-L,-4,2*L,8);
+  ctx.fillStyle='#f3f1e8';ctx.fillRect(-16,-11,32,22);
+  const u=res.U[idx];
+  [[-L,1],[L,-1]].forEach(([x,s])=>{
+    const p=Math.max(0.15,Math.min(1,0.55+s*u*4));
+    ctx.fillStyle='#0a2a20';ctx.fillRect(x-5,-18,10,14);
+    ctx.fillStyle=`rgba(208,138,60,${p})`;ctx.fillRect(x-30,-24,60,6);
+  });
+  ctx.restore();
+  ctx.fillStyle='#a9c4b7';ctx.font='12px "Noto Sans SC",sans-serif';
+  ctx.fillText('左',cx-L-28,cy+30);ctx.fillText('右',cx+L+16,cy+30);
+  // 下：曲线
+  const x0=40,y0=top+14,w=W-x0-14,h=H-y0-26;
+  const lo=-10,hi=40,Y=v=>y0+h-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*h,X=t=>x0+t/3*w;
+  ctx.strokeStyle='#1d4a3b';ctx.lineWidth=1;ctx.fillStyle='#a9c4b7';
+  [0,10,20,30].forEach(v=>{ctx.beginPath();ctx.moveTo(x0,Y(v));ctx.lineTo(x0+w,Y(v));ctx.stroke();ctx.fillText(v+'°',6,Y(v)+4)});
+  [0,1,2,3].forEach(t=>ctx.fillText(t+'s',X(t)-6,y0+h+18));
+  ctx.strokeStyle='rgba(243,241,232,.8)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.beginPath();
+  res.T.forEach((t,i)=>{i?ctx.lineTo(X(t),Y(res.S[i])):ctx.moveTo(X(t),Y(res.S[i]))});ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#d08a3c';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<=idx;i++){const p=[X(res.T[i]),Y(res.A[i])];i?ctx.lineTo(...p):ctx.moveTo(...p)}ctx.stroke();
+  ctx.fillStyle='#d08a3c';ctx.beginPath();ctx.arc(X(res.T[idx]),Y(res.A[idx]),4,0,7);ctx.fill();
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function run(){
+  labels();res=simulate();stats(res);cancelAnimationFrame(raf);
+  if(reduce){draw(1);return}
+  t0=performance.now();
+  const loop=now=>{const f=Math.min(1,(now-t0)/3000);draw(f);if(f<1)raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+}
+let tm=0;
+['kp','ki','kd','ak','hz'].forEach(id=>$(id).addEventListener('input',()=>{labels();clearTimeout(tm);tm=setTimeout(run,120)}));
+function setMode(m){mode=m;$('bStep').classList.toggle('on',m==='step');$('bGust').classList.toggle('on',m==='gust');run()}
+$('bStep').addEventListener('click',()=>setMode('step'));
+$('bGust').addEventListener('click',()=>setMode('gust'));
+$('bCg').addEventListener('click',()=>{cg=!cg;$('bCg').classList.toggle('on',cg);run()});
+$('bReset').addEventListener('click',()=>{Object.entries(DEF).forEach(([k,v])=>$(k).value=v);cg=false;$('bCg').classList.remove('on');setMode('step')});
+const ro=new ResizeObserver(()=>draw(1));ro.observe(cv);
+setMode('step');
+}
+</script>
+</body>
+</html>

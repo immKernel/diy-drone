@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自制无人机 · 全部入口</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--mut:#6b6b70;--line:#e4e1da;--acc:#0b6bcb;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#141517;--fg:#e8e6e1;--mut:#9a9aa0;--line:#2c2e33;--acc:#5aa9ff;--card:#1a1c1f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:32px 20px 64px}h1{font-size:28px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 10px;color:var(--mut)}
+.mut{color:var(--mut)}a{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.grid a{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;color:var(--fg)}
+.grid a b{color:var(--acc);font-size:17px}.grid a span{display:block;color:var(--mut);font-size:14px;line-height:1.5;margin-top:4px}
+</style></head><body><div class="wrap">
+<h1>自制无人机 · 全部入口</h1>
+<p class="mut">ESP32 小四轴：课程、仿真、固件、电路板、电赛训练。源码和文档在 <a href="https://github.com/immKernel/diy-drone">GitHub 仓库</a>，博客在 <a href="https://immkernel.github.io/drone/">immkernel.github.io/drone</a>。</p>
+<h2>从这里开始</h2><div class="grid">
+<a href="overview/"><b>三档方案总览</b><span>300 / 600 / 900 元方案、接线图、仿真结果一页看完</span></a>
+<a href="course/"><b>飞控，看得见</b><span>主课程：交互动画 + 小测，讲清楚飞控为什么能飞</span></a>
+<a href="sim3d/web/"><b>3D 飞行模拟器</b><span>真实固件跑在浏览器里，键盘 / 手柄 / 手机都能飞</span></a>
+<a href="solder/"><b>焊接与上电排错</b><span>动手日：焊接步骤和上电检查</span></a>
+</div>
+<h2>电赛</h2><div class="grid">
+<a href="nuedc/"><b>电赛控制类训练路线</b><span>真题拆解和训练计划</span></a>
+<a href="nuedc/course/"><b>电赛基本功</b><span>PID、串级、视觉、定位、通信、电源、机械、报告</span></a>
+<a href="nuedc_sim/"><b>模拟赛题 3D 仿真</b><span>E1 Mini 在场地里自动跑任务，指令和控制器可改</span></a>
+<a href="mspm0/course/"><b>MSPM0 小车入门课</b><span>PWM、编码器、PID、巡线、陀螺仪、串口、2024H</span></a>
+<a href="vision/course/"><b>飞行器视觉</b><span>相机、色块、巡线、AprilTag、视觉飞行</span></a>
+</div>
+<h2>文档与源码</h2><div class="grid">
+<a href="https://github.com/immKernel/diy-drone#三文档阅读顺序docs"><b>文档阅读顺序</b><span>docs/ 下 14 篇说明文档</span></a>
+<a href="https://github.com/immKernel/diy-drone/tree/main/firmware"><b>固件</b><span>PlatformIO 工程：飞控、遥控器、Xbox 中转</span></a>
+<a href="https://github.com/immKernel/diy-drone/tree/main/hardware"><b>硬件</b><span>KiCad 工程和嘉立创打样文件</span></a>
+</div></div></body></html>

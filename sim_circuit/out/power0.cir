@@ -1,0 +1,28 @@
+* power_rail.cir —— 猛推油门时，电池电压和 3.3V 电源轨会掉多少？（飞控板 J2/C1/C2/U3/C4/C5/C6）
+*
+* 电池：开路电压 4.1V，内阻 0.06Ω
+* 电机总电流：5ms 时开始推油门，30ms 内从 1A 升到 7A（4 个电机）
+* AP2112K-3.3 行为模型：能稳就输出 3.3V；输入不够时，输出 = 输入 - 电流×0.42Ω（手册：600mA 时压差 250mV）
+* ESP32 负载：平时 80mA，每 20ms 发一次 ESP-NOW 遥测，发射时 350mA、持续 1ms
+Vocv ocv 0 4.1
+Rbat ocv vbat 0.06
+C1 vbat c1n 47u
+Rc1 c1n 0 5m
+C2 vbat c2n 47u
+Rc2 c2n 0 5m
+Imot vbat 0 PWL(0 1 5m 1 35m 7 120m 7)
+Bldo li 0 V = min(3.3 + 0.42*i(Vsns), max(v(vbat),0))
+Rdo li lj 0.42
+Vsns lj v33 0
+Bin vbat 0 I = i(Vsns) + 55u
+C4 v33 0 10u
+C5 v33 0 10u
+C6 v33 0 100n
+Iesp v33 0 PULSE(0.08 0.35 2m 2u 2u 1m 20m)
+.tran 10u 120m
+.control
+run
+wrdata /mnt/attach/project-files/drone/sim_circuit/out/power0.txt v(vbat) v(v33) i(Vsns)
+quit
+.endc
+.end

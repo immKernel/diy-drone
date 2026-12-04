@@ -1,0 +1,33 @@
+* motor_driver.cir —— 一路电机驱动（飞控板 Q1/R11/R21/D11，和原理图一致）
+*
+*  ESP32 GPIO4 --25Ω(芯片内阻)--R11 47Ω--+-- AO3400A 栅极
+*                                        |
+*                                       R21 10k 下拉到地
+*  电池 3.9V(内阻60mΩ) --+-- C1/C2 2×47µF
+*                        +-- 电机(30µH + 1Ω + 反电动势) -- AO3400A 漏极 -- 源极接地
+*                        +-- SS34 续流二极管（rev1.1，原为 B5819W）（阴极接电池，阳极接漏极）
+.include /mnt/attach/project-files/drone/sim_circuit/models.lib
+.param f=19.5k duty=0.5
+Vbat bat0 0 3.9
+Rbat bat0 vbat 0.06
+C1 vbat c1n 47u
+Rc1 c1n 0 5m
+C2 vbat c2n 47u
+Rc2 c2n 0 5m
+Lm vbat m1 30u
+Rm m1 m2 1.0
+Vemf m2 drain 1.6
+Vg gpio0 0 PULSE(0 3.3 0 5n 5n {duty/f-5n} {1/f})
+Rgpio gpio0 gpio 25
+R11 gpio gate 47
+R21 gate 0 10k
+M1 drain gate 0 AO3400A
+D11 drain vbat SS34
+.options method=gear reltol=1e-4
+.tran 2n 3.2m 3.0m
+.control
+run
+wrdata /mnt/attach/project-files/drone/sim_circuit/out/motor_diode.txt v(gate) v(drain) i(Vemf) v(vbat) i(Vbat)
+quit
+.endc
+.end
